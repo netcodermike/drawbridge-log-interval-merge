@@ -56,6 +56,7 @@ def analyze(data):
         open_periods.append(interval(cursor, end))
     closed_periods = [interval(a, b) for a, b in merged]
     return {"window": interval(start, end), "closures": closed_periods, "open": open_periods,
+            "longest_open_seconds": max((item["seconds"] for item in open_periods), default=0),
             "closed_seconds": sum(entry["seconds"] for entry in closed_periods),
             "open_seconds": sum(entry["seconds"] for entry in open_periods)}
 
@@ -70,4 +71,5 @@ def render(report):
             lines.append(f'  {item["start"]} to {item["end"]}  ({item["seconds"] / 60:g} min)')
         if not report[group]:
             lines.append("  None")
+    lines.append(f'Longest open seconds: {report["longest_open_seconds"]}')
     return "\n".join(lines)

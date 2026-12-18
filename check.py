@@ -41,3 +41,22 @@ rejects({"window": dict(window, start="2026-12-06T12:00"), "closures": []})
 rejects({"window": window, "closures": [dict(window, end=window["start"])]})
 
 print("Synthetic sample and edge cases passed.")
+
+root = Path(__file__).resolve().parent
+with TemporaryDirectory() as directory:
+    path = Path(directory) / "case.json"
+    data = json.loads((root / "sample.json").read_text(encoding="utf-8"))
+    data.update({'window': {'start': '2025-01-01T00:00Z', 'end': '2025-01-01T01:00Z'}, 'closures': [{'start': '2025-01-01T00:10Z', 'end': '2025-01-01T00:20Z'}, {'start': '2025-01-01T00:20Z', 'end': '2025-01-01T00:30Z'}]})
+    path.write_text(json.dumps(data), encoding="utf-8-sig")
+    args = [sys.executable, "app.py"] + [str(path)]
+    text = subprocess.check_output(args, cwd=root, timeout=30)
+    assert b"Longest open seconds:" in text
+    args.append("--json")
+    actual = json.loads(subprocess.check_output(args, cwd=root, timeout=30))
+    assert actual["longest_open_seconds"] == 1800, actual
+
+    data.update({'closures': [{}]})
+    path.write_text(json.dumps(data), encoding="utf-8")
+    bad = subprocess.run(args, cwd=root, capture_output=True, timeout=30)
+    assert bad.returncode == 2 and bad.stderr and not bad.stdout, bad
+print("longest_open_seconds and input validation passed.")
